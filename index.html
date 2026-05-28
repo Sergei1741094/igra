@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ночная смена — физика 8 класс</title>
+    <style>
+        * {
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #0a0e1a;
+            font-family: 'Segoe UI', 'Courier New', monospace;
+            overflow: hidden;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        body.theme-dark { background: #0a0e1a; }
+        body.theme-light { background: #d0d8e8; }
+        body.theme-purple { background: #1a0a2a; }
+        
+        body.theme-light .full-menu { background: linear-gradient(145deg, #e0e8f0, #c0c8d8); }
+        body.theme-purple .full-menu { background: linear-gradient(145deg, #2a1a3a, #1a0a2a); }
+        
+        .darkness-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #8b0000cc;
+            pointer-events: none;
+            z-index: 2000;
+            animation: darknessFade 0.3s ease-out forwards;
+        }
+        @keyframes darknessFade {
+            0% { opacity: 0; }
+            30% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        .shake {
+            animation: shakeScreen 0.2s ease-in-out 0s 2;
+        }
+        @keyframes shakeScreen {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(-5px, 0); }
+            75% { transform: translate(5px, 0); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .full-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(145deg, #0f1322, #070914);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            transition: background 0.3s;
+        }
+        .game-title {
+            font-size: clamp(2rem, 8vw, 5rem);
+            font-weight: 900;
+            letter-spacing: 0.2em;
+            color: #aa8844;
+            text-shadow: 0 0 10px #664422, 0 0 20px #331100;
+            margin-bottom: 5vh;
+            text-align: center;
+            animation: titleBlink 2s ease-in-out infinite;
+        }
+        @keyframes titleBlink {
+            0%, 100% { opacity: 1; text-shadow: 0 0 10px #664422, 0 0 20px #331100; }
+            50% { opacity: 0.6; text-shadow: 0 0 5px #442200, 0 0 10px #220000; }
+        }
+        .button-group {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5vh;
+            width: 40vw;
+            min-width: 250px;
+            max-width: 400px;
+        }
+        .menu-btn {
+            background: #2a2e4aaa;
+            backdrop-filter: blur(8px);
+            border: 2px solid #ffaa66aa;
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            font-weight: bold;
+            padding: 1.5vh 2vw;
+            border-radius: 60px;
+            cursor: pointer;
+            font-family: monospace;
+            color: #ffddbb;
+            transition: 0.1s;
+            width: 100%;
+            text-shadow: 0 0 5px black;
+        }
+        .menu-btn:hover {
+            background: #4a6eaa;
+            border-color: #ffcc88;
+            transform: scale(1.02);
+        }
+        .menu-btn:active {
+            transform: scale(0.97);
+            background: #4a6eaa;
+        }
+        
+        .dev-btn {
+            background: #4a2a4aaa;
+            border-color: #cc88ffaa;
+            color: #ddbbff;
+        }
+        
+        .shift-modal, .settings-modal, .dev-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #0a0e1cee;
+            backdrop-filter: blur(20px);
+            border: 2px solid #ffaa66;
+            border-radius: 40px;
+            padding: 3vh 4vw;
+            text-align: center;
+            z-index: 2100;
+            color: #ffdd99;
+            font-size: clamp(0.9rem, 3vw, 1.3rem);
+            font-family: monospace;
+            display: flex;
+            flex-direction: column;
+            gap: 2vh;
+            width: 80vw;
+            max-width: 500px;
+        }
+        .dev-modal { border-color: #aa66ff; color: #ddbbff; }
+        
+        .idea-fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0e1cee;
+            backdrop-filter: blur(20px);
+            z-index: 3000;
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            align-items: center;
+            gap: 5vw;
+            padding: 5vw;
+            color: #ffdd99;
+            font-family: monospace;
+        }
+        .idea-text-box {
+            background: #1a1e3a99;
+            border-radius: 40px;
+            padding: 3vh 4vw;
+            max-width: 50%;
+            text-align: left;
+            line-height: 1.6;
+            font-size: clamp(1rem, 2.5vw, 1.3rem);
+            border-left: 5px solid #ffaa66;
+        }
+        .idea-text-box h2 {
+            margin-top: 0;
+            color: #ffcc88;
+        }
+        .idea-close-btn {
+            background: #ff8844;
+            border: none;
+            font-size: clamp(1rem, 3vw, 1.5rem);
+            padding: 1.5vh 3vw;
+            border-radius: 60px;
+            cursor: pointer;
+            font-family: monospace;
+            color: #1a1a2a;
+            font-weight: bold;
+        }
+        
+        .shift-option {
+            background: #2a2e4a;
+            border: 1px solid #8a8aaa;
+            font-size: clamp(0.9rem, 3vw, 1.2rem);
+            padding: 1.5vh 2vw;
+            border-radius: 50px;
+            cursor: pointer;
+            color: #eeddbb;
+        }
+        .shift-option.selected {
+            background: #4a6eaa;
+            border-color: #ffaa66;
+            color: white;
+            box-shadow: 0 0 10px #ffaa66;
+        }
+        .shift-option:active { transform: scale(0.97); }
+        .close-shift, .close-settings, .close-dev, .close-modal, .close-group {
+            background: #ff8844;
+            margin-top: 1vh;
+            border: none;
+            font-size: clamp(0.9rem, 3vw, 1.2rem);
+            padding: 1vh 3vw;
+            border-radius: 40px;
+            cursor: pointer;
+        }
+        
+        .credits-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000dd;
+            backdrop-filter: blur(15px);
+            z-index: 3000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: creditsFadeIn 1s ease-out;
+            color: #ffdd99;
+            font-family: monospace;
+        }
+        @keyframes creditsFadeIn {
+            from { opacity: 0; backdrop-filter: blur(0px); }
+            to { opacity: 1; backdrop-filter: blur(15px); }
+        }
+        .credits-content {
+            text-align: center;
+            font-size: clamp(1rem, 4vw, 1.8rem);
+            line-height: 1.5em;
+            animation: creditsScroll 8s ease-in-out;
+        }
+        @keyframes creditsScroll {
+            0% { transform: translateY(100px); opacity: 0; }
+            20% { transform: translateY(0); opacity: 1; }
+            80% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+        .credits-btn {
+            margin-top: 5vh;
+            background: #ff8844;
+            border: none;
+            font-size: clamp(1rem, 4vw, 1.4rem);
+            padding: 1.5vh 4vw;
+            border-radius: 60px;
+            cursor: pointer;
+            font-family: monospace;
+            animation: btnPulse 1s infinite;
+        }
+        @keyframes btnPulse {
+            0%, 100% { transform: scale(1); background: #ff8844; }
+            50% { transform: scale(1.05); background: #ffaa66; }
+        }
+        
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 2vw;
+            flex-wrap: wrap;
+        }
+        .settings-row select, .settings-row input {
+            background: #2a2e4a;
+            color: #ffdd99;
+            border: 1px solid #ffaa66;
+            border-radius: 30px;
+            padding: 1vh 2vw;
+            font-size: clamp(0.8rem, 3vw, 1rem);
+            cursor: pointer;
+        }
+        .settings-row input { width: 40%; }
+        
+        .dev-btn-small {
+            background: #3a2a5a;
+            border: 1px solid #aa88ff;
+            font-size: clamp(0.9rem, 3vw, 1.2rem);
+            padding: 1.5vh 3vw;
+            border-radius: 40px;
+            cursor: pointer;
+            color: #eeddff;
+        }
+        .dev-btn-small:active { transform: scale(0.96); }
+        
+        .build-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            z-index: 3000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            color: white;
+            font-family: monospace;
+            font-size: 1.5rem;
+        }
+        
+        .formula-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #0a0e1cee;
+            backdrop-filter: blur(20px);
+            border: 1px solid #ffaa66;
+            border-radius: 40px;
+            text-align: center;
+            z-index: 2100;
+            color: #ffdd99;
+            font-size: clamp(0.9rem, 3vw, 1.2rem);
+            font-family: monospace;
+            width: 80vw;
+            max-width: 800px;
+            height: 70vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 0;
+        }
+        .formula-header {
+            background: #1a1e3a;
+            padding: 2vh;
+            font-size: clamp(1rem, 4vw, 1.4rem);
+            font-weight: bold;
+            border-bottom: 1px solid #ffaa66;
+        }
+        .formula-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2vh 2vw;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1vh;
+        }
+        .formula-item {
+            background: #1a1e3aaa;
+            padding: 1vh;
+            border-radius: 20px;
+            font-size: clamp(0.8rem, 2.5vw, 1rem);
+            text-align: center;
+            border-left: 3px solid #ffaa66;
+        }
+
+        .game-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #12172c;
+            overflow: hidden;
+        }
+        .room {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: linear-gradient(145deg, #202642, #10152a);
+            overflow: hidden;
+            transition: background 0.3s;
+        }
+        
+        .room.shift-1 { background: linear-gradient(145deg, #202642, #10152a); }
+        .room.shift-2 { background: linear-gradient(145deg, #2a2a2a, #1a1a1a); }
+        .room.shift-3 { background: linear-gradient(145deg, #3a1a1a, #2a0a0a); }
+        
+        .hint-wrapper {
+            position: absolute;
+            bottom: 2vh;
+            right: 2vw;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 5px;
+            z-index: 20;
+        }
+        .vent-temp-display {
+            background: #1a1e2ae0;
+            border: 2px solid #ff8844;
+            border-radius: 30px;
+            padding: 4px 12px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #ffaa88;
+            white-space: nowrap;
+            font-family: monospace;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+        }
+        .formula-hint {
+            width: 15vw;
+            min-width: 120px;
+            max-width: 200px;
+            background: #2a2e4add;
+            backdrop-filter: blur(8px);
+            border: 2px solid #ffaa66;
+            border-radius: 16px;
+            padding: 1vh 1vw;
+            text-align: center;
+            font-family: monospace;
+            font-size: clamp(0.8rem, 2.5vw, 1rem);
+            font-weight: bold;
+            color: #ffeecc;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+        
+        /* ДЕТАЛИЗИРОВАННАЯ ДВЕРЬ */
+        .door {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 25%;
+            width: 8vw;
+            min-width: 90px;
+            max-width: 130px;
+            height: 15vh;
+            min-height: 160px;
+            max-height: 210px;
+            background: linear-gradient(145deg, #7a5a3a, #5a3a1a);
+            border-radius: 4px;
+            border: 1px solid #3a2a1a;
+            box-shadow: inset 0 0 0 1px #aa8a6a, 0 5px 15px black;
+            z-index: 10;
+            transform-origin: left center;
+            transition: transform 0.8s ease-in-out;
+        }
+        .door.open { transform: translateX(-50%) rotateY(-80deg); }
+        
+        .door-threshold {
+            position: absolute;
+            bottom: -8px;
+            left: -5px;
+            right: -5px;
+            height: 8px;
+            background: #4a3a2a;
+            border-radius: 2px;
+            box-shadow: 0 1px 3px black;
+        }
+        
+        .door-panel-top {
+            position: absolute;
+            top: 12%;
+            left: 15%;
+            right: 15%;
+            height: 30%;
+            background: linear-gradient(135deg, #6a4a2a, #4a3018);
+            border: 1px solid #aa8a6a;
+            border-radius: 3px;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.3);
+        }
+        
+        .door-panel-bottom-left {
+            position: absolute;
+            bottom: 12%;
+            left: 15%;
+            width: 35%;
+            height: 25%;
+            background: linear-gradient(135deg, #6a4a2a, #4a3018);
+            border: 1px solid #aa8a6a;
+            border-radius: 3px;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.3);
+        }
+        
+        .door-panel-bottom-right {
+            position: absolute;
+            bottom: 12%;
+            right: 15%;
+            width: 35%;
+            height: 25%;
+            background: linear-gradient(135deg, #6a4a2a, #4a3018);
+            border: 1px solid #aa8a6a;
+            border-radius: 3px;
+            box-shadow: inset 0 0 5px rgba(0,0,0,0.3);
+        }
+        
+        .door-handle {
+            position: absolute;
+            right: 15%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 30px;
+            background: radial-gradient(ellipse at 30% 30%, #ddccaa, #aa9966);
+            border-radius: 6px;
+            box-shadow: 0 1px 3px black;
+            cursor: pointer;
+            z-index: 12;
+        }
+        
+        .door-lock {
+            position: absolute;
+            right: 15%;
+            top: 65%;
+            width: 8px;
+            height: 8px;
+            background: #aa8844;
+            border-radius: 2px;
+            box-shadow: 0 0 2px black;
+        }
+        
+        .door-hinge {
+            position: absolute;
+            left: -8px;
+            width: 12px;
+            height: 20px;
+            background: #886644;
+            border-radius: 3px;
+            box-shadow: -1px 0 2px black;
+        }
+        .door-hinge.top { top: 15%; }
+        .door-hinge.bottom { bottom: 15%; }
+        
+        .bookshelf {
+            position: absolute;
+            bottom: 8%;
+            left: 3%;
+            width: 7vw;
+            min-width: 70px;
+            max-width: 100px;
+            height: 12vh;
+            min-height: 100px;
+            max-height: 120px;
+            background: #5a4a32;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5vh;
+            padding: 1vh;
+            z-index: 5;
+        }
+        .bookshelf div {
+            height: 15%;
+            background: #8a7a5a;
+            border-radius: 4px;
+        }
+        .carpet {
+            position: absolute;
+            bottom: 0;
+            left: 25%;
+            width: 50%;
+            height: 5%;
+            min-height: 30px;
+            background: #6a4a3a;
+            border-radius: 20px 20px 0 0;
+            opacity: 0.6;
+            z-index: 1;
+        }
+        .bulb {
+            position: absolute;
+            top: 3%;
+            right: 5%;
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            opacity: 0.8;
+            z-index: 5;
+        }
+        .floor {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 25%;
+            background: #2a241e;
+            border-top: 2px solid #5a4a3a;
+            z-index: 0;
+        }
+
+        .window-area {
+            position: absolute;
+            right: 5%;
+            top: 12%;
+            width: 18vw;
+            min-width: 200px;
+            max-width: 280px;
+            height: 32vh;
+            min-height: 220px;
+            max-height: 280px;
+            background: #0a1a2a;
+            border-radius: 20px;
+            border: 5px solid #6a5a4a;
+            cursor: pointer;
+            transition: 0.07s;
+            box-shadow: inset 0 0 20px #00000099;
+            z-index: 15;
+        }
+        .window-glass {
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(45deg, #3a6e9e33 0px, #3a6e9e33 3px, transparent 3px, transparent 12px);
+        }
+        
+        .window-open-btn {
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #2a2e4a;
+            border: 2px solid #ffaa66;
+            font-size: clamp(0.7rem, 2vw, 0.9rem);
+            font-weight: bold;
+            padding: 0.5vh 1vw;
+            border-radius: 20px;
+            cursor: pointer;
+            color: #ffddbb;
+            white-space: nowrap;
+            transition: 0.1s;
+            z-index: 20;
+        }
+        .window-open-btn:active { transform: translateX(-50%) scale(0.95); }
+        .window-open-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .alert-icon {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            font-size: clamp(2rem, 6vw, 3rem);
+            filter: drop-shadow(0 0 4px red);
+            display: none;
+            animation: pulse 0.5s ease-in-out infinite, shake 0.3s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+        .window-area.active-alert .alert-icon { display: block; }
+        .window-area.active-alert {
+            border: 5px solid #ff4444;
+            box-shadow: 0 0 0 3px #ff8888, inset 0 0 15px #ff4444;
+            animation: borderPulse 0.5s ease-in-out infinite;
+        }
+
+        .vent-area {
+            position: absolute;
+            left: 5%;
+            top: 22%;
+            width: 14vw;
+            min-width: 140px;
+            max-width: 200px;
+            height: 18vh;
+            min-height: 130px;
+            max-height: 150px;
+            background: #2a2a32;
+            border-radius: 16px;
+            border: 4px solid #6a6a7e;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            z-index: 15;
+        }
+        .vent-grid {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(to right, #888888aa 1px, transparent 1px), linear-gradient(to bottom, #888888aa 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        .vent-icon {
+            position: absolute;
+            font-size: clamp(2rem, 5vw, 3rem);
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 0.6;
+        }
+        
+        .temp-indicator {
+            position: absolute;
+            bottom: -30px;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: #333;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .temp-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00ff00, #ffff00, #ff8800, #ff0000);
+            transition: width 0.3s;
+            border-radius: 4px;
+        }
+        
+        .vent-area.active-alert {
+            border: 4px solid #ff4444;
+            box-shadow: 0 0 0 3px #ff8888;
+            background: #4a3030;
+            animation: borderPulse 0.5s ease-in-out infinite;
+        }
+        .vent-area .alert-icon { top: -20px; right: -15px; }
+        @keyframes borderPulse {
+            0%,100% { border-color: #ff4444; box-shadow: 0 0 0 3px #ff8888; }
+            50% { border-color: #ffaa44; box-shadow: 0 0 0 6px #ffaa66; }
+        }
+
+        .flash-green { animation: greenFlash 0.3s ease-out; }
+        @keyframes greenFlash {
+            0% { box-shadow: inset 0 0 0 0 #00ff00, 0 0 0 0 #00ff00; }
+            50% { box-shadow: inset 0 0 20px 5px #00ff00, 0 0 20px 10px #00ff00; border-color: #00ff00; }
+            100% { box-shadow: inset 0 0 0 0 #00ff00, 0 0 0 0 #00ff00; }
+        }
+        
+        .checkmark-overlay {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            font-size: clamp(2rem, 8vw, 4rem);
+            animation: checkmarkAnim 0.5s ease-out forwards;
+        }
+        @keyframes checkmarkAnim {
+            0% { opacity: 0; transform: scale(0.5); }
+            30% { opacity: 1; transform: scale(1.2); }
+            100% { opacity: 0; transform: scale(1.5); }
+        }
+
+        .quiz-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80vw;
+            max-width: 540px;
+            background: #0b0f24f2;
+            backdrop-filter: blur(28px);
+            border-radius: 48px;
+            padding: 4vh 4vw;
+            text-align: center;
+            border: 2px solid #ffaa55;
+            z-index: 500;
+            box-shadow: 0 0 40px black;
+        }
+        .formula-big {
+            font-size: clamp(1.2rem, 5vw, 1.8rem);
+            font-weight: bold;
+            background: #000000bb;
+            padding: 3vh 2vw;
+            border-radius: 40px;
+            color: #ffefb9;
+            margin-bottom: 3vh;
+        }
+        .options-grid {
+            display: flex;
+            gap: 3vw;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 3vh 0;
+        }
+        .opt-button {
+            background: #2a2f55;
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            font-weight: bold;
+            padding: 1.5vh 3vw;
+            border-radius: 60px;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-family: monospace;
+            box-shadow: 0 4px 0 #0f0f1a;
+            min-width: 70px;
+        }
+        .opt-button:active { transform: translateY(2px); }
+        .timer-bar-container {
+            background: #2a2a44;
+            border-radius: 40px;
+            height: 10px;
+            margin: 2vh 0;
+        }
+        .timer-bar { height: 100%; width: 100%; background: #ff5544; }
+        .quiz-time { font-size: clamp(0.7rem, 2.5vw, 0.9rem); color: #ffbb99; }
+
+        .hud-panel {
+            position: absolute;
+            top: 2vh;
+            left: 0;
+            right: 0;
+            padding: 1.5vh 3vw;
+            background: #000000aa;
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 3vw;
+            font-weight: bold;
+            font-size: clamp(1rem, 4vw, 1.4rem);
+            z-index: 100;
+            flex-wrap: wrap;
+        }
+        .errors-hud { color: #ffaa99; }
+        .timer-hud {
+            font-family: monospace;
+            background: #000000aa;
+            padding: 0.5vh 2vw;
+            border-radius: 60px;
+            color: white;
+        }
+        .icon-btn {
+            background: #2a2e4a;
+            border: none;
+            font-size: clamp(1.2rem, 5vw, 1.8rem);
+            padding: 0.8vh 3vw;
+            border-radius: 40px;
+            cursor: pointer;
+            font-family: monospace;
+        }
+        .notification {
+            position: fixed;
+            bottom: 5vh;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1a2a1ae6;
+            backdrop-filter: blur(12px);
+            color: #aaffaa;
+            padding: 1.5vh 4vw;
+            border-radius: 40px;
+            font-weight: bold;
+            font-size: clamp(0.8rem, 3vw, 1rem);
+            z-index: 600;
+            border-left: 5px solid #aaffaa;
+            animation: fadeOut 2s forwards;
+            white-space: nowrap;
+        }
+        @keyframes fadeOut {
+            0% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            70% { opacity: 1; }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-20px); visibility: hidden; }
+        }
+        .lose-overlay, .win-overlay {
+            position: absolute;
+            inset: 0;
+            background: #000000ee;
+            backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            font-size: clamp(1.5rem, 6vw, 2.5rem);
+            font-weight: bold;
+            color: red;
+            flex-direction: column;
+            gap: 3vh;
+        }
+        .win-overlay { color: #aaffaa; }
+        .restart-btn {
+            background: #ffaa44;
+            border: none;
+            font-size: clamp(1rem, 4vw, 1.4rem);
+            padding: 1.5vh 4vw;
+            border-radius: 50px;
+            cursor: pointer;
+        }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="theme-dark">
+
+<div class="full-menu" id="mainMenu">
+    <div class="game-title">НОЧНАЯ СМЕНА</div>
+    <div class="button-group">
+        <button class="menu-btn" id="playButton">▶ ИГРАТЬ</button>
+        <button class="menu-btn" id="shiftButton">🔄 СМЕНА</button>
+        <button class="menu-btn" id="formulasButton">📖 ФОРМУЛЫ</button>
+        <button class="menu-btn" id="settingsButton">⚙️ НАСТРОЙКИ</button>
+        <button class="menu-btn" id="creditsButton">🎬 ТИТРЫ</button>
+        <button class="menu-btn dev-btn" id="devButton">✨ ЭКСТРА</button>
+    </div>
+</div>
+
+<div class="game-container hidden" id="gameContainer">
+    <div class="room" id="room">
+        <div class="hint-wrapper">
+            <div class="vent-temp-display" id="ventTempDisplay">🌡️ 20°C</div>
+            <div class="formula-hint" id="formulaHint">
+                <div class="formula-hint-text" id="hintFormulaText">I = U / R</div>
+            </div>
+        </div>
+        
+        <div class="door" id="door">
+            <div class="door-threshold"></div>
+            <div class="door-panel-top"></div>
+            <div class="door-panel-bottom-left"></div>
+            <div class="door-panel-bottom-right"></div>
+            <div class="door-handle"></div>
+            <div class="door-lock"></div>
+            <div class="door-hinge top"></div>
+            <div class="door-hinge bottom"></div>
+        </div>
+        
+        <div class="bookshelf"><div></div><div></div><div></div></div>
+        <div class="carpet"></div>
+        <div class="bulb">💡</div>
+        <div class="floor"></div>
+        
+        <div class="window-area" id="windowZone">
+            <div class="window-glass"></div>
+            <div class="alert-icon">❗</div>
+            <button class="window-open-btn" id="openWindowBtn">🚪 ОТКРЫТЬ ОКНО</button>
+        </div>
+        
+        <div class="vent-area" id="ventZone">
+            <div class="vent-grid"></div>
+            <div class="vent-icon">⚙️</div>
+            <div class="alert-icon">❗</div>
+            <div class="temp-indicator">
+                <div class="temp-fill" id="ventTempFill"></div>
+            </div>
+        </div>
+        
+        <div class="hud-panel">
+            <div class="errors-hud">❌ Ошибки: <span id="errorValue">0</span>/<span id="maxErrors">3</span></div>
+            <div style="display: flex; gap: 10px;">
+                <button class="icon-btn" id="pauseButton">⏸️</button>
+                <button class="icon-btn" id="exitButton">🏠</button>
+            </div>
+            <div class="timer-hud">⏱️ <span id="gameTimer">01:18</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const QUESTIONS = [
+        { type: "sign", text: "I = U __ R", correct: "/", options: ["+", "-", "×", "/"], display: "I = U / R" },
+        { type: "sign", text: "U = I __ R", correct: "×", options: ["+", "-", "×", "/"], display: "U = I × R" },
+        { type: "sign", text: "R = U __ I", correct: "/", options: ["+", "-", "×", "/"], display: "R = U / I" },
+        { type: "sign", text: "Q = I² __ R __ t", correct: "×", options: ["+", "-", "×", "/"], display: "Q = I² × R × t" },
+        { type: "sign", text: "P = U __ I", correct: "×", options: ["+", "-", "×", "/"], display: "P = U × I" },
+        { type: "sign", text: "A = U __ I __ t", correct: "×", options: ["+", "-", "×", "/"], display: "A = U × I × t" },
+        { type: "sign", text: "Q = c __ m __ Δt", correct: "×", options: ["+", "-", "×", "/"], display: "Q = c × m × Δt" },
+        { type: "sign", text: "Q = λ __ m", correct: "×", options: ["+", "-", "×", "/"], display: "Q = λ × m" },
+        { type: "sign", text: "Q = L __ m", correct: "×", options: ["+", "-", "×", "/"], display: "Q = L × m" },
+        { type: "sign", text: "R = R₁ + R₂ __ ...", correct: "+", options: ["+", "-", "×", "/"], display: "R = R₁ + R₂" },
+        { type: "sign", text: "1/R = 1/R₁ __ 1/R₂", correct: "+", options: ["+", "-", "×", "/"], display: "1/R = 1/R₁ + 1/R₂" },
+        { type: "meaning", text: "Что означает буква R в формуле?", correct: "Сопротивление", options: ["Сила тока", "Напряжение", "Сопротивление", "Мощность"], display: "R = Сопротивление" },
+        { type: "meaning", text: "Что означает буква I в формуле?", correct: "Сила тока", options: ["Сила тока", "Напряжение", "Сопротивление", "Мощность"], display: "I = Сила тока" },
+        { type: "meaning", text: "Что означает буква U в формуле?", correct: "Напряжение", options: ["Сила тока", "Напряжение", "Сопротивление", "Работа"], display: "U = Напряжение" },
+        { type: "meaning", text: "Что означает буква P в формуле?", correct: "Мощность", options: ["Сила тока", "Напряжение", "Сопротивление", "Мощность"], display: "P = Мощность" },
+        { type: "meaning", text: "Что означает буква Q в формуле теплоты?", correct: "Количество теплоты", options: ["Заряд", "Количество теплоты", "Мощность", "Работа"], display: "Q = Кол-во теплоты" },
+        { type: "unit", text: "В чём измеряется сила тока I?", correct: "Ампер (А)", options: ["Вольт (В)", "Ом (Ω)", "Ампер (А)", "Ватт (Вт)"], display: "I → Ампер (А)" },
+        { type: "unit", text: "В чём измеряется напряжение U?", correct: "Вольт (В)", options: ["Ампер (А)", "Вольт (В)", "Ом (Ω)", "Джоуль (Дж)"], display: "U → Вольт (В)" },
+        { type: "unit", text: "В чём измеряется сопротивление R?", correct: "Ом (Ω)", options: ["Вольт (В)", "Ампер (А)", "Ватт (Вт)", "Ом (Ω)"], display: "R → Ом (Ω)" },
+        { type: "unit", text: "В чём измеряется мощность P?", correct: "Ватт (Вт)", options: ["Джоуль (Дж)", "Вольт (В)", "Ватт (Вт)", "Ампер (А)"], display: "P → Ватт (Вт)" },
+        { type: "unit", text: "В чём измеряется количество теплоты Q?", correct: "Джоуль (Дж)", options: ["Ватт (Вт)", "Джоуль (Дж)", "Ньютон (Н)", "Паскаль (Па)"], display: "Q → Джоуль (Дж)" }
+    ];
+
+    let currentShift = 1;
+    let shiftSettings = {
+        1: { name: "Первая смена", desc: "🏠 Обычный дом", maxErrors: 3, answerTime: 12, spawnDelayMin: 10000, spawnDelayMax: 15000, gameTime: 78, roomClass: "shift-1", heatRate: 4 },
+        2: { name: "Вторая смена", desc: "🏭 Заброшенный цех", maxErrors: 2, answerTime: 9, spawnDelayMin: 8000, spawnDelayMax: 12000, gameTime: 120, roomClass: "shift-2", heatRate: 8 },
+        3: { name: "Третья смена", desc: "🔥 Опасная лаборатория", maxErrors: 1, answerTime: 7, spawnDelayMin: 6000, spawnDelayMax: 9000, gameTime: 180, roomClass: "shift-3", heatRate: 7 }
+    };
+    
+    let soundVolume = 0.5;
+    let currentTheme = "dark";
+    
+    let maxErrors = shiftSettings[1].maxErrors;
+    let answerTime = shiftSettings[1].answerTime;
+    let gameTimeSeconds = shiftSettings[1].gameTime;
+    let spawnDelayMin = shiftSettings[1].spawnDelayMin;
+    let spawnDelayMax = shiftSettings[1].spawnDelayMax;
+    let heatRate = shiftSettings[1].heatRate;
+    
+    let ventTemp = 20;
+    let ventMaxTemp = 100;
+    let windowCooldown = false;
+    let windowCooldownTimer = null;
+    
+    function applyShiftSettings() {
+        const settings = shiftSettings[currentShift];
+        maxErrors = settings.maxErrors;
+        answerTime = settings.answerTime;
+        gameTimeSeconds = settings.gameTime;
+        spawnDelayMin = settings.spawnDelayMin;
+        spawnDelayMax = settings.spawnDelayMax;
+        heatRate = settings.heatRate;
+        
+        const room = document.getElementById('room');
+        room.className = 'room ' + settings.roomClass;
+        
+        updateHUD();
+        const maxErrorsSpan = document.getElementById('maxErrors');
+        if (maxErrorsSpan) maxErrorsSpan.innerText = maxErrors;
+    }
+    
+    function updateVentTempDisplay() {
+        const display = document.getElementById('ventTempDisplay');
+        const fill = document.getElementById('ventTempFill');
+        if (display) {
+            display.innerHTML = `🌡️ ${Math.floor(ventTemp)}°C`;
+            if (ventTemp > 70) display.style.color = '#ff4444';
+            else if (ventTemp > 40) display.style.color = '#ffaa44';
+            else display.style.color = '#aaffaa';
+        }
+        if (fill) {
+            const percent = (ventTemp / ventMaxTemp) * 100;
+            fill.style.width = percent + '%';
+        }
+    }
+    
+    function heatVent() {
+        if (!gameRunning || isPaused) return;
+        ventTemp += heatRate;
+        if (ventTemp >= ventMaxTemp) {
+            ventTemp = ventMaxTemp;
+            updateVentTempDisplay();
+            errors++;
+            updateHUD();
+            playWrongSound();
+            showDarknessEffect();
+            showNotification(`Перегрев щитка (+${heatRate}°C)! -1 ошибка`, false);
+            ventTemp = 20;
+            updateVentTempDisplay();
+            if (errors >= maxErrors) loseGame();
+        }
+        updateVentTempDisplay();
+    }
+    
+    function coolVent() {
+        if (windowCooldown) return;
+        ventTemp = Math.max(0, ventTemp - 15);
+        updateVentTempDisplay();
+        showNotification("❄️ Окно открыто! Щиток остыл", true);
+        
+        windowCooldown = true;
+        const openBtn = document.getElementById('openWindowBtn');
+        if (openBtn) {
+            openBtn.classList.add('disabled');
+            openBtn.textContent = '⏳ ОКНО ЗАКРЫТО (10с)';
+        }
+        windowCooldownTimer = setTimeout(() => {
+            windowCooldown = false;
+            if (openBtn) {
+                openBtn.classList.remove('disabled');
+                openBtn.textContent = '🚪 ОТКРЫТЬ ОКНО';
+            }
+        }, 10000);
+    }
+    
+    function showShiftModal() {
+        const modal = document.createElement('div');
+        modal.className = 'shift-modal';
+        modal.innerHTML = `
+            <div style="font-size: 1.8rem;">🔄 ВЫБОР СМЕНЫ</div>
+            <div class="shift-option" data-shift="1">🏠 ПЕРВАЯ СМЕНА (1:18) | +4°C/5сек</div>
+            <div class="shift-option" data-shift="2">🏭 ВТОРАЯ СМЕНА (2:00) | +8°C/5сек</div>
+            <div class="shift-option" data-shift="3">🔥 ТРЕТЬЯ СМЕНА (3:00) | +7°C/5сек</div>
+            <button class="close-shift">ЗАКРЫТЬ</button>
+        `;
+        document.body.appendChild(modal);
+        
+        const opts = modal.querySelectorAll('.shift-option');
+        opts.forEach(opt => {
+            if (parseInt(opt.dataset.shift) === currentShift) opt.classList.add('selected');
+            opt.addEventListener('click', () => {
+                currentShift = parseInt(opt.dataset.shift);
+                applyShiftSettings();
+                modal.remove();
+                showNotification(`Смена изменена: ${shiftSettings[currentShift].name} | нагрев ${shiftSettings[currentShift].heatRate}°C/5сек`, true);
+            });
+        });
+        modal.querySelector('.close-shift').addEventListener('click', () => modal.remove());
+    }
+    
+    function setTheme(theme) {
+        currentTheme = theme;
+        document.body.className = `theme-${theme}`;
+        localStorage.setItem('theme', theme);
+    }
+    
+    function showSettingsModal() {
+        const modal = document.createElement('div');
+        modal.className = 'settings-modal';
+        modal.innerHTML = `
+            <div style="font-size: 1.8rem;">⚙️ НАСТРОЙКИ</div>
+            <div class="settings-section">
+                <div style="font-size: 1.2rem; margin-bottom: 10px;">🔊 ЗВУК</div>
+                <div class="settings-row"><span>Громкость:</span><input type="range" id="settingsVolume" min="0" max="100" value="${soundVolume * 100}"><span id="volumeValue">${Math.round(soundVolume * 100)}%</span></div>
+            </div>
+            <div class="settings-section">
+                <div style="font-size: 1.2rem; margin-bottom: 10px;">🎨 ОФОРМЛЕНИЕ</div>
+                <div class="settings-row"><span>Тема:</span><select id="settingsTheme">
+                    <option value="dark" ${currentTheme === "dark" ? "selected" : ""}>🌙 Тёмная</option>
+                    <option value="light" ${currentTheme === "light" ? "selected" : ""}>☀️ Светлая</option>
+                    <option value="purple" ${currentTheme === "purple" ? "selected" : ""}>🔮 Фиолетовая</option>
+                </select></div>
+            </div>
+            <button class="close-settings">ЗАКРЫТЬ</button>
+        `;
+        document.body.appendChild(modal);
+        
+        modal.querySelector('#settingsVolume').addEventListener('input', (e) => { soundVolume = e.target.value / 100; document.getElementById('volumeValue').textContent = e.target.value + '%'; });
+        modal.querySelector('#settingsTheme').addEventListener('change', (e) => setTheme(e.target.value));
+        modal.querySelector('.close-settings').addEventListener('click', () => modal.remove());
+    }
+    
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) setTheme(savedTheme);
+    
+    function showCredits() {
+        const overlay = document.createElement('div');
+        overlay.className = 'credits-overlay';
+        overlay.innerHTML = `
+            <div class="credits-content">
+                <div style="font-size: 2.5rem; margin-bottom: 30px;">🎬 ТИТРЫ</div>
+                <div>Спасибо за игру!</div>
+                <div class="credits-small" style="margin-top: 30px;">Учите физику — это интересно!</div>
+            </div>
+            <button class="credits-btn" id="creditsCloseBtn">ВЫЙТИ</button>
+        `;
+        document.body.appendChild(overlay);
+        overlay.querySelector('#creditsCloseBtn').addEventListener('click', () => overlay.remove());
+    }
+    
+    function playBeep(freq, dur, type = "sine") {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.frequency.value = freq;
+            osc.type = type;
+            gain.gain.value = soundVolume * 0.5;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + dur);
+            osc.stop(ctx.currentTime + dur);
+        } catch(e) {}
+    }
+    function playCorrectSound() { playBeep(880,0.2); setTimeout(()=>playBeep(440,0.2),150); }
+    function playWrongSound() { playBeep(220,0.4,"sawtooth"); }
+    function playAlertSound() { playBeep(880,0.15); setTimeout(()=>playBeep(660,0.15),150); }
+    function playLoseSound() { for(let i=0;i<3;i++) setTimeout(()=>playBeep(220-i*30,0.5,"sawtooth"),i*200); }
+    function playWinSound() { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>playBeep(f,0.4),i*150)); }
+
+    let gameRunning = false;
+    let errors = 0;
+    let timeLeft = gameTimeSeconds;
+    let mainTimer = null, spawnTimeout = null, heatInterval = null, quizActive = false, answerTimeout = null, countdownInterval = null, ignoreTimeout = null;
+    let isPaused = false;
+
+    const gameContainer = document.getElementById('gameContainer');
+    const mainMenu = document.getElementById('mainMenu');
+    const windowZone = document.getElementById('windowZone');
+    const ventZone = document.getElementById('ventZone');
+    const errorSpan = document.getElementById('errorValue');
+    const gameTimerSpan = document.getElementById('gameTimer');
+    const roomDiv = document.getElementById('room');
+    const hintTextSpan = document.getElementById('hintFormulaText');
+    const door = document.getElementById('door');
+    const pauseBtn = document.getElementById('pauseButton');
+    const exitBtn = document.getElementById('exitButton');
+    const openWindowBtn = document.getElementById('openWindowBtn');
+
+    function exitToMenu() {
+        if (gameRunning) {
+            gameRunning = false;
+            isPaused = false;
+            if (mainTimer) clearInterval(mainTimer);
+            if (spawnTimeout) clearTimeout(spawnTimeout);
+            if (heatInterval) clearInterval(heatInterval);
+            if (ignoreTimeout) clearTimeout(ignoreTimeout);
+            if (countdownInterval) clearInterval(countdownInterval);
+            if (answerTimeout) clearTimeout(answerTimeout);
+            if (windowCooldownTimer) clearTimeout(windowCooldownTimer);
+            removeQuiz();
+            windowZone.classList.remove('active-alert');
+            ventZone.classList.remove('active-alert');
+            gameContainer.classList.add('hidden');
+            mainMenu.classList.remove('hidden');
+        }
+    }
+    
+    function togglePause() {
+        if (!gameRunning) return;
+        if (!isPaused) {
+            isPaused = true;
+            pauseBtn.textContent = "▶️";
+            if (mainTimer) clearInterval(mainTimer);
+            if (spawnTimeout) clearTimeout(spawnTimeout);
+            if (heatInterval) clearInterval(heatInterval);
+            if (ignoreTimeout) clearTimeout(ignoreTimeout);
+            if (countdownInterval) clearInterval(countdownInterval);
+            if (answerTimeout) clearTimeout(answerTimeout);
+            mainTimer = null;
+            spawnTimeout = null;
+            heatInterval = null;
+        } else {
+            isPaused = false;
+            pauseBtn.textContent = "⏸️";
+            mainTimer = setInterval(() => {
+                if (!gameRunning || isPaused) return;
+                if (timeLeft <= 1) {
+                    clearInterval(mainTimer);
+                    if (gameRunning && errors < maxErrors) winGame();
+                    else if (gameRunning && errors >= maxErrors) loseGame();
+                    gameRunning = false;
+                } else {
+                    timeLeft--;
+                    updateHUD();
+                }
+            }, 1000);
+            heatInterval = setInterval(() => {
+                if (gameRunning && !isPaused) heatVent();
+            }, 5000);
+            startSpawnCycle();
+        }
+    }
+    
+    pauseBtn.addEventListener('click', togglePause);
+    exitBtn.addEventListener('click', exitToMenu);
+    openWindowBtn.addEventListener('click', () => {
+        if (gameRunning && !isPaused && !windowCooldown) coolVent();
+    });
+
+    function updateRandomHint() { hintTextSpan.textContent = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)].display || QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)].text; }
+    function formatTime(sec) { let m = Math.floor(sec / 60); let s = sec % 60; return `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`; }
+    function updateHUD() { errorSpan.innerText = errors; gameTimerSpan.innerText = formatTime(timeLeft); }
+
+    function showNotification(text, isSuccess = true) {
+        const notif = document.createElement('div');
+        notif.className = 'notification';
+        notif.style.color = isSuccess ? '#ccffcc' : '#ffaaaa';
+        notif.style.borderLeftColor = isSuccess ? '#aaffaa' : '#ff6666';
+        notif.innerText = text;
+        roomDiv.appendChild(notif);
+        setTimeout(() => notif.remove(), 2000);
+    }
+
+    function showSuccessEffect(locationElement, rect) {
+        locationElement.classList.add('flash-green');
+        setTimeout(() => locationElement.classList.remove('flash-green'), 300);
+        const check = document.createElement('div');
+        check.className = 'checkmark-overlay';
+        check.innerHTML = '✅';
+        check.style.left = (rect.left + rect.width / 2 - 30) + 'px';
+        check.style.top = (rect.top + rect.height / 2 - 30) + 'px';
+        document.body.appendChild(check);
+        setTimeout(() => check.remove(), 500);
+    }
+
+    function removeQuiz() {
+        if (answerTimeout) clearTimeout(answerTimeout);
+        if (countdownInterval) clearInterval(countdownInterval);
+        const modal = document.querySelector('.quiz-modal');
+        if (modal) modal.remove();
+        quizActive = false;
+    }
+
+    function openDoorAnimation() {
+        door.classList.add('open');
+        const exitMsg = document.createElement('div');
+        exitMsg.style.position = 'absolute';
+        exitMsg.style.bottom = '40%';
+        exitMsg.style.left = '50%';
+        exitMsg.style.transform = 'translateX(-50%)';
+        exitMsg.style.background = '#aaffaaee';
+        exitMsg.style.color = '#1a3a1a';
+        exitMsg.style.padding = '10px 25px';
+        exitMsg.style.borderRadius = '40px';
+        exitMsg.style.fontSize = '1.5rem';
+        exitMsg.style.fontWeight = 'bold';
+        exitMsg.style.zIndex = '200';
+        exitMsg.style.whiteSpace = 'nowrap';
+        exitMsg.innerText = 'Выход свободен';
+        roomDiv.appendChild(exitMsg);
+        setTimeout(() => exitMsg.remove(), 2000);
+    }
+
+    function loseGame() {
+        if (!gameRunning) return;
+        gameRunning = false;
+        playLoseSound();
+        if (mainTimer) clearInterval(mainTimer);
+        if (spawnTimeout) clearTimeout(spawnTimeout);
+        if (heatInterval) clearInterval(heatInterval);
+        if (ignoreTimeout) clearTimeout(ignoreTimeout);
+        removeQuiz();
+        windowZone.classList.remove('active-alert');
+        ventZone.classList.remove('active-alert');
+        const loseDiv = document.createElement('div');
+        loseDiv.className = 'lose-overlay';
+        loseDiv.innerHTML = `<div>❌ УЧИ ФИЗИКУ ❌</div><button class="restart-btn" id="restartLose">В главное меню</button>`;
+        roomDiv.appendChild(loseDiv);
+        document.getElementById('restartLose').addEventListener('click', () => { loseDiv.remove(); showMainMenu(); });
+    }
+
+    function winGame() {
+        if (!gameRunning) return;
+        gameRunning = false;
+        playWinSound();
+        if (mainTimer) clearInterval(mainTimer);
+        if (spawnTimeout) clearTimeout(spawnTimeout);
+        if (heatInterval) clearInterval(heatInterval);
+        if (ignoreTimeout) clearTimeout(ignoreTimeout);
+        removeQuiz();
+        openDoorAnimation();
+        const winDiv = document.createElement('div');
+        winDiv.className = 'win-overlay';
+        winDiv.innerHTML = `<div>🏆 Дом починен! Смена пройдена 🏆</div><button class="restart-btn" id="restartWin">В главное меню</button>`;
+        roomDiv.appendChild(winDiv);
+        document.getElementById('restartWin').addEventListener('click', () => { winDiv.remove(); showMainMenu(); });
+    }
+
+    function showDarknessEffect() {
+        const darkness = document.createElement('div');
+        darkness.className = 'darkness-overlay';
+        document.body.appendChild(darkness);
+        setTimeout(() => darkness.remove(), 300);
+        const container = document.querySelector('.game-container');
+        if (container) { container.classList.add('shake'); setTimeout(() => container.classList.remove('shake'), 300); }
+    }
+
+    function showQuiz(location, locationElement) {
+        if (!gameRunning || isPaused) return;
+        if (quizActive) {
+            removeQuiz();
+            errors++; updateHUD(); playWrongSound(); showDarknessEffect();
+            showNotification("Пропущена формула! -1 ошибка", false);
+            if (errors >= maxErrors) loseGame();
+            return;
+        }
+        const randomQuestion = { ...QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)] };
+        quizActive = true;
+        const modal = document.createElement('div');
+        modal.className = 'quiz-modal';
+        modal.innerHTML = `<div class="formula-big">${randomQuestion.text}</div><div class="options-grid">${randomQuestion.options.map(opt => `<button class="opt-button" data-val="${opt}">${opt}</button>`).join('')}</div><div class="timer-bar-container"><div class="timer-bar" id="quizTimerBar" style="width:100%"></div></div><div class="quiz-time">⏱️ Осталось <span id="quizTimeLeft">${answerTime}</span> секунд</div>`;
+        roomDiv.appendChild(modal);
+        let timeLeftAnswer = answerTime;
+        const timeSpan = document.getElementById('quizTimeLeft');
+        const barDiv = document.getElementById('quizTimerBar');
+        const tick = setInterval(() => {
+            if (!quizActive || isPaused) return;
+            timeLeftAnswer--;
+            if (timeSpan) timeSpan.innerText = timeLeftAnswer;
+            if (barDiv) barDiv.style.width = (timeLeftAnswer / answerTime) * 100 + '%';
+            if (timeLeftAnswer <= 0) {
+                clearInterval(tick);
+                if (quizActive) {
+                    removeQuiz(); errors++; updateHUD(); playWrongSound(); showDarknessEffect();
+                    showNotification("Время вышло! -1 ошибка", false);
+                    if (errors >= maxErrors) loseGame(); else startSpawnCycle();
+                }
+            }
+        }, 1000);
+        countdownInterval = tick;
+        const btns = modal.querySelectorAll('.opt-button');
+        btns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                if (!quizActive || isPaused) return;
+                const selected = btn.getAttribute('data-val');
+                if (selected === randomQuestion.correct) {
+                    if (countdownInterval) clearInterval(countdownInterval);
+                    removeQuiz(); playCorrectSound(); const rect = locationElement.getBoundingClientRect(); showSuccessEffect(locationElement, rect);
+                    showNotification(location === 'window' ? "Окно запечатано" : "Щиток починен", true);
+                    startSpawnCycle();
+                } else {
+                    if (countdownInterval) clearInterval(countdownInterval);
+                    removeQuiz(); errors++; updateHUD(); playWrongSound(); showDarknessEffect();
+                    showNotification("Неверный ответ! -1 ошибка", false);
+                    if (errors >= maxErrors) loseGame(); else startSpawnCycle();
+                }
+            });
+        });
+        answerTimeout = setTimeout(() => {
+            if (quizActive && !isPaused) {
+                if (countdownInterval) clearInterval(countdownInterval);
+                removeQuiz(); errors++; updateHUD(); playWrongSound(); showDarknessEffect();
+                showNotification("Нет ответа! -1 ошибка", false);
+                if (errors >= maxErrors) loseGame(); else startSpawnCycle();
+            }
+        }, answerTime * 1000);
+    }
+
+    function startSpawnCycle() {
+        if (!gameRunning || isPaused) return;
+        if (spawnTimeout) clearTimeout(spawnTimeout);
+        windowZone.classList.remove('active-alert');
+        ventZone.classList.remove('active-alert');
+        const delay = Math.floor(Math.random() * (spawnDelayMax - spawnDelayMin) + spawnDelayMin);
+        spawnTimeout = setTimeout(() => {
+            if (!gameRunning || isPaused) return;
+            const zone = Math.random() < 0.5 ? 'window' : 'vent';
+            if (zone === 'window') { windowZone.classList.add('active-alert'); ventZone.classList.remove('active-alert'); }
+            else { ventZone.classList.add('active-alert'); windowZone.classList.remove('active-alert'); }
+            playAlertSound();
+            let clicked = false;
+            const clickHandler = () => {
+                if (clicked || isPaused) return;
+                clicked = true;
+                if (!gameRunning) return;
+                if (zone === 'window' && windowZone.classList.contains('active-alert')) {
+                    windowZone.removeEventListener('click', clickHandler); ventZone.removeEventListener('click', clickHandler);
+                    windowZone.classList.remove('active-alert'); ventZone.classList.remove('active-alert');
+                    if (ignoreTimeout) clearTimeout(ignoreTimeout);
+                    showQuiz('window', windowZone);
+                } else if (zone === 'vent' && ventZone.classList.contains('active-alert')) {
+                    windowZone.removeEventListener('click', clickHandler); ventZone.removeEventListener('click', clickHandler);
+                    windowZone.classList.remove('active-alert'); ventZone.classList.remove('active-alert');
+                    if (ignoreTimeout) clearTimeout(ignoreTimeout);
+                    showQuiz('vent', ventZone);
+                }
+            };
+            windowZone.addEventListener('click', clickHandler);
+            ventZone.addEventListener('click', clickHandler);
+            ignoreTimeout = setTimeout(() => {
+                if (!clicked && gameRunning && !isPaused && (windowZone.classList.contains('active-alert') || ventZone.classList.contains('active-alert'))) {
+                    windowZone.classList.remove('active-alert'); ventZone.classList.remove('active-alert');
+                    windowZone.removeEventListener('click', clickHandler); ventZone.removeEventListener('click', clickHandler);
+                    errors++; updateHUD(); playWrongSound(); showDarknessEffect();
+                    showNotification("Ты не проверил место! -1 ошибка", false);
+                    if (errors >= maxErrors) loseGame(); else startSpawnCycle();
+                }
+            }, 10000);
+        }, delay);
+    }
+
+    function startGame() {
+        if (mainTimer) clearInterval(mainTimer);
+        if (spawnTimeout) clearTimeout(spawnTimeout);
+        if (heatInterval) clearInterval(heatInterval);
+        if (ignoreTimeout) clearTimeout(ignoreTimeout);
+        if (windowCooldownTimer) clearTimeout(windowCooldownTimer);
+        removeQuiz();
+        door.classList.remove('open');
+        gameRunning = true;
+        isPaused = false;
+        pauseBtn.textContent = "⏸️";
+        errors = 0;
+        timeLeft = gameTimeSeconds;
+        ventTemp = 20;
+        windowCooldown = false;
+        const openBtn = document.getElementById('openWindowBtn');
+        if (openBtn) {
+            openBtn.classList.remove('disabled');
+            openBtn.textContent = '🚪 ОТКРЫТЬ ОКНО';
+        }
+        updateVentTempDisplay();
+        updateHUD();
+        windowZone.classList.remove('active-alert');
+        ventZone.classList.remove('active-alert');
+        updateRandomHint();
+        applyShiftSettings();
+        mainTimer = setInterval(() => {
+            if (!gameRunning || isPaused) return;
+            if (timeLeft <= 1) {
+                clearInterval(mainTimer);
+                if (gameRunning && errors < maxErrors) winGame();
+                else if (gameRunning && errors >= maxErrors) loseGame();
+                gameRunning = false;
+            } else { timeLeft--; updateHUD(); }
+        }, 1000);
+        heatInterval = setInterval(() => {
+            if (gameRunning && !isPaused) heatVent();
+        }, 5000);
+        startSpawnCycle();
+    }
+
+    function showMainMenu() {
+        gameRunning = false; isPaused = false;
+        if (mainTimer) clearInterval(mainTimer);
+        if (spawnTimeout) clearTimeout(spawnTimeout);
+        if (heatInterval) clearInterval(heatInterval);
+        if (ignoreTimeout) clearTimeout(ignoreTimeout);
+        if (windowCooldownTimer) clearTimeout(windowCooldownTimer);
+        removeQuiz();
+        gameContainer.classList.add('hidden');
+        mainMenu.classList.remove('hidden');
+    }
+    
+    function showBuildingAnimation() {
+        const overlay = document.createElement('div');
+        overlay.className = 'build-overlay';
+        overlay.innerHTML = `<div style="position: relative; width: 500px; height: 400px; background: #000; border-radius: 20px; overflow: hidden;" id="buildCanvas">
+            <div id="buildFloor" style="position: absolute; bottom: 0; width: 100%; height: 0%; background: #2a241e; transition: height 0.5s;"></div>
+            <div id="buildWall" style="position: absolute; inset: 0; background: linear-gradient(145deg, #202642, #10152a); opacity: 0; transition: opacity 0.5s;"></div>
+            <div id="buildWindow" style="position: absolute; right: 30px; top: 80px; width: 80px; height: 100px; background: #0a1a2a; border: 3px solid #6a5a4a; border-radius: 10px; opacity: 0; transition: opacity 0.3s;"></div>
+            <div id="buildVent" style="position: absolute; left: 30px; top: 120px; width: 70px; height: 60px; background: #2a2a32; border: 3px solid #6a6a7e; border-radius: 10px; opacity: 0; transition: opacity 0.3s;"></div>
+            <div id="buildDoor" style="position: absolute; left: 50%; transform: translateX(-50%); bottom: 80px; width: 50px; height: 80px; background: #6a4a2a; border: 2px solid #3a2a1a; opacity: 0; transition: opacity 0.3s;"></div>
+            <div id="buildBookshelf" style="position: absolute; bottom: 30px; left: 120px; width: 40px; height: 50px; background: #5a4a32; opacity: 0; transition: opacity 0.3s;"></div>
+            <div id="buildBulb" style="position: absolute; top: 10px; right: 120px; font-size: 25px; opacity: 0; transition: opacity 0.3s;">💡</div>
+            <div id="buildHint" style="position: absolute; bottom: 10px; right: 10px; width: 80px; background: #2a2e4a; border: 1px solid #ffaa66; border-radius: 8px; padding: 5px; font-size: 10px; text-align: center; color: white; opacity: 0; transition: opacity 0.3s;">I = U / R</div>
+        </div><div id="buildText" style="margin-top: 20px; color: #ffaa66;">Создание комнаты...</div>`;
+        document.body.appendChild(overlay);
+        setTimeout(() => { document.getElementById('buildFloor').style.height = '28%'; document.getElementById('buildText').innerHTML = '🏗️ 1. Заливаем пол...'; }, 100);
+        setTimeout(() => { document.getElementById('buildWall').style.opacity = '1'; document.getElementById('buildText').innerHTML = '🧱 2. Возводим стены...'; }, 600);
+        setTimeout(() => { document.getElementById('buildWindow').style.opacity = '1'; document.getElementById('buildText').innerHTML = '🪟 3. Устанавливаем окно...'; }, 1100);
+        setTimeout(() => { document.getElementById('buildVent').style.opacity = '1'; document.getElementById('buildText').innerHTML = '⚙️ 4. Монтируем щиток...'; }, 1600);
+        setTimeout(() => { document.getElementById('buildDoor').style.opacity = '1'; document.getElementById('buildText').innerHTML = '🚪 5. Вставляем дверь...'; }, 2100);
+        setTimeout(() => { document.getElementById('buildBookshelf').style.opacity = '1'; document.getElementById('buildText').innerHTML = '📚 6. Добавляем книжную полку...'; }, 2600);
+        setTimeout(() => { document.getElementById('buildBulb').style.opacity = '1'; document.getElementById('buildText').innerHTML = '💡 7. Вешаем лампочку...'; }, 3100);
+        setTimeout(() => { document.getElementById('buildHint').style.opacity = '1'; document.getElementById('buildText').innerHTML = '✨ 8. Комната готова! ✨'; }, 3600);
+        setTimeout(() => { overlay.remove(); }, 4600);
+    }
+
+    document.getElementById('shiftButton').addEventListener('click', showShiftModal);
+    document.getElementById('formulasButton').addEventListener('click', () => {
+        const modal = document.createElement('div');
+        modal.className = 'formula-modal';
+        modal.innerHTML = `<div class="formula-header">📐 ВСЕ ФОРМУЛЫ И ТЕРМИНЫ (8 класс)</div><div class="formula-list" id="formulaList"></div><button class="close-modal">Закрыть</button>`;
+        document.body.appendChild(modal);
+        const listContainer = modal.querySelector('#formulaList');
+        QUESTIONS.forEach(q => { const item = document.createElement('div'); item.className = 'formula-item'; item.textContent = q.display || q.text; listContainer.appendChild(item); });
+        modal.querySelector('.close-modal').addEventListener('click', () => modal.remove());
+    });
+
+    document.getElementById('settingsButton').addEventListener('click', showSettingsModal);
+    document.getElementById('creditsButton').addEventListener('click', showCredits);
+    
+    document.getElementById('devButton').addEventListener('click', () => {
+        const modal = document.createElement('div');
+        modal.className = 'dev-modal';
+        modal.innerHTML = `
+            <div style="font-size: 1.8rem;">✨ ЭКСТРА</div>
+            <button class="dev-btn-small" id="ideaBtn">💡 ЗАДУМКА</button>
+            <button class="dev-btn-small" id="buildAnimBtn">🎬 ПРОЦЕСС СОЗДАНИЯ</button>
+            <button class="dev-btn-small close-dev">❌ ЗАКРЫТЬ</button>
+        `;
+        document.body.appendChild(modal);
+        
+        modal.querySelector('#ideaBtn').addEventListener('click', () => {
+            modal.remove();
+            const ideaFullscreen = document.createElement('div');
+            ideaFullscreen.className = 'idea-fullscreen';
+            ideaFullscreen.innerHTML = `
+                <div class="idea-text-box">
+                    <h2>💡 ЗАДУМКА ИГРЫ</h2>
+                    <p>Вы — рабочий.<br><br>
+                    Вы находитесь в доме: <strong>Слева — щиток, справа — окно</strong>.<br><br>
+                    Когда они загораются <span style="color: #ff6666;">красным цветом</span> — вам нужно их починить, нажав на них.<br><br>
+                    Восстановите <strong>правило или формулу</strong> и додержитесь до конца смены!<br><br>
+                    ⚠️ <strong style="color: #ffaa66;">ВАЖНО:</strong> Щиток нагревается со временем!<br>
+                    Открывайте окно (кнопка под окном), чтобы охладить щиток.<br>
+                    Если щиток перегреется (<span style="color: #ff4444;">100°C</span>) — ошибка!
+                    </p>
+                </div>
+                <button class="idea-close-btn">ЗАКРЫТЬ</button>
+            `;
+            document.body.appendChild(ideaFullscreen);
+            ideaFullscreen.querySelector('.idea-close-btn').addEventListener('click', () => ideaFullscreen.remove());
+        });
+        
+        modal.querySelector('#buildAnimBtn').addEventListener('click', () => { modal.remove(); showBuildingAnimation(); });
+        modal.querySelector('.close-dev').addEventListener('click', () => modal.remove());
+    });
+
+    document.getElementById('playButton').addEventListener('click', () => {
+        mainMenu.classList.add('hidden');
+        gameContainer.classList.remove('hidden');
+        startGame();
+    });
+</script>
+</body>
+</html>
